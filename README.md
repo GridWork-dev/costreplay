@@ -1,12 +1,12 @@
 # costreplay
 
-A small Python library that scores probability forecasts and shows what trading costs do to a backtest.
+A small Python library that answers two questions. When a forecast says 80%, does it happen about 80% of the time? And when a trading idea makes money on past prices (a backtest), what is left after the costs?
 
 **Status:** Finished. It is small and complete. It gets fixes, not new features.
 
 It exists to show two things:
 
-- **A forecast that looks good can be badly calibrated.** It can be right more often than not and still score worse than a simple average, because it is far too sure of itself.
+- **A forecast that looks good can be badly calibrated**: its percentages do not match what happens. It can be right more often than not and still score worse than a simple average, because it is far too sure of itself.
 - **Costs can decide the result.** The same trades can end with a profit or a loss, depending on the fee.
 
 It is for people who make or judge forecasts, and for people learning how backtests go wrong. It has no dependencies and every example uses invented data.
@@ -15,13 +15,37 @@ It is for people who make or judge forecasts, and for people learning how backte
 
 ## See it
 
-With the package [installed](#install), run:
+![Two charts from simulated data. Left: the steady forecast follows the line of good calibration, the overconfident one is much flatter. Right: an account of $10,000 ends at about $15,600 without costs, $10,600 with a 0.05% fee and $8,000 with a 0.10% fee.](docs/demo.svg)
+
+**Left: too sure.** Both forecasters pick the same side every day and are right 57% of the time. When the overconfident one gave a rise a chance of 80% or more, the price rose on only 61% of those days.
+
+**Right: the costs.** The same trades turn $10,000 into $15,603 before costs, $10,553 after costs with a 0.05% fee, and $7,963 after costs with a 0.10% fee. The market is invented.
+
+## Install
+
+You need Git and Python 3.11 or newer. It is not on PyPI, so get a copy first:
 
 ```sh
+git clone https://github.com/GridWork-dev/costreplay.git
+cd costreplay
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install .
 python -m costreplay
 ```
 
-It invents a market, scores two forecasters, trades on their calls, prints this and draws a chart:
+The last line runs the demo and writes `demo.svg` into this folder.
+
+- **Python version:** `python3 --version` shows yours. On a Mac, Apple's own `python3` is version 3.9, which is too old. Install a newer one and name it in the third line, for example `python3.14 -m venv .venv`.
+- **On Windows:** use `py -m venv .venv` and `.venv\Scripts\activate` for the third and fourth line.
+- The automatic checks run on Linux with Python 3.11, 3.14 and 3.15.
+
+## The full output
+
+The demo invents a market, scores two forecasters, trades on their calls, prints this and draws the chart above.
+
+<details>
+<summary>Show what it prints</summary>
 
 ```text
 Simulated data only: 2,000 invented days, seed 0.
@@ -77,7 +101,7 @@ In this market the trades break even when fee and spread together cost 0.081% a 
 Chart: demo.svg
 ```
 
-![Two charts from simulated data. Left: the steady forecast follows the line of good calibration, the overconfident one is much flatter. Right: an account of $10,000 ends at about $15,600 without costs, $10,600 with a 0.05% fee and $8,000 with a 0.10% fee.](docs/demo.svg)
+</details>
 
 **The forecasts.** The steady forecaster reports the odds that the simulation really uses. The overconfident one sees the same signal and exaggerates it. They pick the same side every day, so counting right answers cannot tell them apart. The Brier score can.
 
@@ -88,16 +112,6 @@ Chart: demo.svg
 **The 95% ranges.** They show how far a result could move if the same kind of days had come up in a different mix. In this market the range for the profit after costs goes from a clear loss to a small gain, so 2,000 days do not settle the question. [How the ranges are made, and what they assume](docs/scores.md#ranges).
 
 Each dollar figure is rounded on its own, so a column can miss its total by $1.
-
-## Install
-
-You need Python 3.11 or newer. It is not on PyPI. From a copy of this repository:
-
-```sh
-python -m venv .venv
-source .venv/bin/activate   # on Windows: .venv\Scripts\activate
-python -m pip install .
-```
 
 ## Use it in your own code
 
@@ -164,7 +178,7 @@ The tests compare every score with a case worked by hand, and with scikit-learn,
 
 ## About
 
-AI agents wrote much of the code, under the owner's direction.
+AI agents wrote most of the code, under my direction.
 
 Built between August and December 2026. This public repository starts from a clean snapshot.
 
