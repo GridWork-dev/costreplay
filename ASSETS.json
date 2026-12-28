@@ -1,0 +1,10 @@
+[
+  {
+    "path": "docs/demo.svg",
+    "sha256": "645d4220e0a20e4bbd82ae917c7690f56068bce003505a5376250d4c0c5c236c",
+    "source": "src/costreplay/_chart.py",
+    "license": "MIT",
+    "reviewedBy": "Independent review agent",
+    "reviewedOn": "2026-12-28"
+  }
+]
