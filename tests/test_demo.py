@@ -60,6 +60,26 @@ def test_readme_tells_the_truth_about_the_two_fees() -> None:
     assert f"ends slightly up, by ${trades[0.0005].net_profit:,.0f}." in README
 
 
+def test_readme_caption_under_the_chart_is_true() -> None:
+    market = demo.run(seed=0)
+    sim, trades = market.simulation, market.trades
+    right = {
+        name: fmean((p > 0.5) == rose for p, rose in zip(said, sim.went_up, strict=True))
+        for name, said in market.forecasts.items()
+    }
+    sure = [rose for p, rose in zip(sim.overconfident, sim.went_up, strict=True) if p >= 0.8]
+    before = demo.CAPITAL + trades[demo.FEE].gross_profit
+    after = {fee: demo.CAPITAL + trades[fee].net_profit for fee in demo.FEES}
+
+    assert f"{right['steady']:.0%}" == f"{right['overconfident']:.0%}"
+    assert f"are right {right['steady']:.0%} of the time." in README
+    assert f"the price rose on only {fmean(sure):.0%} of those days." in README
+    assert (
+        f"turn ${demo.CAPITAL:,.0f} into ${before:,.0f} before costs, ${after[0.0005]:,.0f} after "
+        f"costs with a 0.05% fee, and ${after[0.001]:,.0f} after costs with a 0.10% fee."
+    ) in README
+
+
 def test_a_lower_fee_changes_nothing_but_the_fee() -> None:
     low, high = (demo.run(seed=3).trades[fee] for fee in (0.0005, 0.001))
 

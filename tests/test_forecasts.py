@@ -178,6 +178,21 @@ def test_bad_input_is_refused(score, forecasts, outcomes, message) -> None:
         score(forecasts, outcomes)
 
 
+@pytest.mark.parametrize(
+    ("reference", "message"),
+    [
+        ([0.5, 0.5, math.nan, 0.5], r"^reference\[2\] is nan"),
+        ([0.5, 1.5, 0.5, 0.5], r"^reference\[1\] must be between 0 and 1"),
+        ([0.5, 0.5, 0.5], "^reference: got 3 forecasts but 4 outcomes"),
+    ],
+)
+def test_a_bad_reference_is_reported_as_the_reference(reference, message) -> None:
+    with pytest.raises(ValueError, match=message):
+        score_forecast([0.8, 0.3, 0.6, 0.9], [1, 0, 1, 1], reference=reference)
+    with pytest.raises(ValueError, match=message):
+        brier_skill_score([0.8, 0.3, 0.6, 0.9], [1, 0, 1, 1], reference)
+
+
 def test_skill_needs_a_reference_that_can_be_beaten() -> None:
     with pytest.raises(ValueError, match="skill is undefined"):
         brier_skill_score([0.5], [1], [1.0])

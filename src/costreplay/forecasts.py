@@ -133,7 +133,7 @@ def brier_skill_score(
     reference that made no error at all cannot be compared with, and raises ValueError.
     """
     observed = list(outcomes)
-    reference_score = brier_score(reference, observed)
+    reference_score = fmean((p - o) ** 2 for p, o in _pairs(reference, observed, "reference"))
     if reference_score == 0.0:
         raise ValueError("the reference forecast is perfect, so skill is undefined")
     return 1.0 - brier_score(forecasts, observed) / reference_score
@@ -162,11 +162,13 @@ def score_forecast(
     )
 
 
-def _pairs(forecasts: Iterable[float], outcomes: Iterable[float]) -> list[tuple[float, float]]:
-    said = _checks.probabilities(forecasts, "forecasts")
+def _pairs(
+    forecasts: Iterable[float], outcomes: Iterable[float], name: str = "forecasts"
+) -> list[tuple[float, float]]:
+    said = _checks.probabilities(forecasts, name)
     observed = _checks.outcomes(outcomes)
     if len(said) != len(observed):
-        raise ValueError(f"got {len(said)} forecasts but {len(observed)} outcomes")
+        raise ValueError(f"{name}: got {len(said)} forecasts but {len(observed)} outcomes")
     if not said:
         raise ValueError("there are no forecasts to score")
     return list(zip(said, observed, strict=True))
