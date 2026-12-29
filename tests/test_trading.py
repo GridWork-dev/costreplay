@@ -118,6 +118,7 @@ def test_every_cost_must_be_stated() -> None:
     [
         ({"prices": [100]}, "at least two prices"),
         ({"prices": [100, 0]}, "prices must be above 0"),
+        ({"prices": [100, -5]}, "prices must be above 0"),
         ({"prices": [100, math.nan]}, r"prices\[1\] is nan, not a finite number"),
         ({"prices": [100, None]}, r"prices\[1\] is None"),
         ({"positions": [math.inf]}, r"positions\[0\] is inf"),
@@ -127,6 +128,9 @@ def test_every_cost_must_be_stated() -> None:
         ({"capital": 0}, "capital must be a finite number above 0"),
         ({"capital": math.inf}, "capital must be a finite number above 0"),
         ({"capital": math.nan}, "capital must be a finite number above 0"),
+        ({"capital": None}, "capital must be a finite number above 0"),
+        ({"capital": 10**400}, "capital must be a finite number above 0"),
+        ({"prices": [10**400, 100]}, r"prices\[0\] is .*, not a finite number"),
     ],
 )
 def test_bad_input_is_refused(change, message) -> None:
@@ -136,8 +140,8 @@ def test_bad_input_is_refused(change, message) -> None:
         backtest(**{**good, **change}, costs=FREE)
 
 
-@pytest.mark.parametrize("value", [-0.001, 1.0, math.nan])
-def test_costs_must_be_shares(value: float) -> None:
+@pytest.mark.parametrize("value", [-0.001, 1.0, math.nan, None, "0.01", 10**400])
+def test_costs_must_be_shares(value) -> None:
     with pytest.raises(ValueError, match="fee must be"):
         Costs(fee=value, half_spread=0.0)
     with pytest.raises(ValueError, match="half_spread must be"):
@@ -191,8 +195,8 @@ def test_sharpe_ratio_accepts_exact_changes_on_a_very_large_account() -> None:
     assert sharpe_ratio(equity, periods_per_year=1) == pytest.approx(3.0)
 
 
-@pytest.mark.parametrize("periods", [0, -1, math.inf, math.nan])
-def test_periods_per_year_must_be_finite_and_positive(periods: float) -> None:
+@pytest.mark.parametrize("periods", [0, -1, math.inf, math.nan, None, 10**400])
+def test_periods_per_year_must_be_finite_and_positive(periods) -> None:
     with pytest.raises(ValueError, match="periods_per_year must be a finite number above 0"):
         sharpe_ratio([100, 111, 102], periods_per_year=periods)
 
@@ -219,6 +223,6 @@ def test_max_drawdown_matches_numpy() -> None:
 
 
 def test_max_drawdown_needs_a_starting_value() -> None:
-    for equity in ([], [0.0, 1.0]):
+    for equity in ([], [0.0, 1.0], [-10.0, 10.0]):
         with pytest.raises(ValueError, match="start above 0"):
             max_drawdown(equity)

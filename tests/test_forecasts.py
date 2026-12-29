@@ -44,6 +44,14 @@ def test_scores_match_the_case_worked_by_hand() -> None:
     assert score.parts.within_bin == pytest.approx(0.0)
 
 
+def test_score_forecast_uses_the_requested_bin_count() -> None:
+    score = score_forecast(FORECASTS, OUTCOMES, reference=[0.5] * 4, bins=1)
+
+    assert score.calibration_error == pytest.approx(calibration_error(FORECASTS, OUTCOMES, bins=1))
+    assert score.parts == brier_parts(FORECASTS, OUTCOMES, bins=1)
+    assert score.calibration_error != pytest.approx(calibration_error(FORECASTS, OUTCOMES, bins=10))
+
+
 def test_reliability_table_matches_the_case_worked_by_hand() -> None:
     table = reliability_table(FORECASTS, OUTCOMES)
 
@@ -166,8 +174,10 @@ def test_iterators_and_booleans_are_accepted() -> None:
         ([], [], "no forecasts"),
         ([0.5], [1, 0], "1 forecasts but 2 outcomes"),
         ([1.2], [1], "between 0 and 1"),
+        ([-0.1], [1], "between 0 and 1"),
         ([0.5, None], [1, 0], r"forecasts\[1\] is None, not a finite number"),
         ([0.5, math.nan], [1, 0], r"forecasts\[1\] is nan, not a finite number"),
+        ([10**400], [1], r"forecasts\[0\] is .*, not a finite number"),
         ([0.5], [None], r"outcomes\[0\] is None"),
         ([0.5], [0.5], "must be 0 or 1"),
     ],

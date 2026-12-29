@@ -1,5 +1,6 @@
 import math
 import random
+import re
 from itertools import pairwise
 from statistics import fmean
 
@@ -95,10 +96,14 @@ def test_same_seed_gives_the_same_interval() -> None:
         ([[1.0, 2.0]], {"block_length": 2.5}, "block_length must be from 1 to"),
         ([[1.0, 2.0]], {"block_length": math.inf}, "block_length must be from 1 to"),
         ([[1.0, 2.0]], {"block_length": math.nan}, "block_length must be from 1 to"),
+        ([[1.0, 2.0]], {"block_length": None}, "block_length must be from 1 to"),
         ([[1.0, 2.0]], {"resamples": 1}, "resamples must be a whole number"),
         ([[1.0, 2.0]], {"resamples": 99.5}, "resamples must be a whole number"),
+        ([[1.0, 2.0]], {"level": 0.0}, "level"),
+        ([[1.0, 2.0]], {"level": -0.5}, "level"),
         ([[1.0, 2.0]], {"level": 1.0}, "level"),
         ([[1.0, 2.0]], {"level": math.nan}, "level"),
+        ([[1.0, 2.0]], {"level": None}, "level"),
     ],
 )
 def test_bad_input_is_refused(series, options, message) -> None:
@@ -116,13 +121,15 @@ def test_two_values_give_the_range_worked_by_hand() -> None:
     assert runs == (1, 1, 1)
 
 
-@pytest.mark.parametrize("bad", [math.inf, math.nan])
-def test_a_statistic_without_a_finite_value_has_no_interval(bad: float) -> None:
+@pytest.mark.parametrize("bad", [math.inf, math.nan, None, "n/a", 10**400])
+def test_a_statistic_without_a_finite_value_has_no_interval(bad) -> None:
     # The value is fine for the data as given, and bad for some of the resamples.
     def mostly_fine(values: list[float]) -> float:
         return 0.0 if values == [1.0, 2.0] else bad
 
-    with pytest.raises(ValueError, match=f"the statistic returned {bad}"):
+    with pytest.raises(
+        ValueError, match=re.escape(f"the statistic returned {bad!r}, so it has no interval")
+    ):
         bootstrap_interval(mostly_fine, [1.0, 2.0], block_length=1)
 
 
