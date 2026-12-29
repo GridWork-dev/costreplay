@@ -22,7 +22,9 @@ def running_base_rate(
     forecasts: list[float] = []
     happened = 0.0
     for seen, outcome in enumerate(_checks.outcomes(outcomes)):
-        forecasts.append((prior * prior_weight + happened) / (prior_weight + seen))
+        forecasts.append(
+            prior if seen == 0 else (prior * prior_weight + happened) / (prior_weight + seen)
+        )
         happened += outcome
     return forecasts
 
@@ -46,4 +48,7 @@ def shrink(forecasts: Iterable[float], *, toward: float, weight: float) -> list[
     toward = _checks.probability(toward, "toward")
     weight = _checks.probability(weight, "weight")
     said = _checks.probabilities(forecasts, "forecasts")
-    return [(1.0 - weight) * p + weight * toward for p in said]
+    # Rounding may leave the gap by one digit, so keep it inside.
+    return [
+        min(max((1.0 - weight) * p + weight * toward, min(p, toward)), max(p, toward)) for p in said
+    ]
