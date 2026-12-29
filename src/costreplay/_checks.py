@@ -4,17 +4,30 @@ from __future__ import annotations
 
 import math
 import operator
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+
+
+def as_float(value: float) -> float:
+    """Return the value as a float, or NaN if it is missing, no number, or too large for a float."""
+    try:
+        return float(value)
+    except (TypeError, ValueError, OverflowError):
+        return math.nan
+
+
+def holds(comparison: Callable[[], bool]) -> bool:
+    """Whether the comparison is true. One that cannot be made, as with None or text, is not."""
+    try:
+        return comparison()
+    except (TypeError, OverflowError):
+        return False
 
 
 def numbers(values: Iterable[float], name: str) -> list[float]:
     """Return the values as finite floats. Missing values are refused, never skipped."""
     checked: list[float] = []
     for position, value in enumerate(values):
-        try:
-            number = float(value)
-        except (TypeError, ValueError):
-            number = math.nan
+        number = as_float(value)
         if not math.isfinite(number):
             raise ValueError(
                 f"{name}[{position}] is {value!r}, not a finite number. "
@@ -26,8 +39,8 @@ def numbers(values: Iterable[float], name: str) -> list[float]:
 
 def probability(value: float, name: str) -> float:
     """Return the value if it is a number from 0 to 1."""
-    if not 0.0 <= value <= 1.0:
-        raise ValueError(f"{name} must be between 0 and 1, got {value}")
+    if not holds(lambda: 0.0 <= value <= 1.0):
+        raise ValueError(f"{name} must be between 0 and 1, got {value!r}")
     return float(value)
 
 
@@ -47,9 +60,15 @@ def outcomes(values: Iterable[float]) -> list[float]:
 
 def positive(value: float, name: str) -> float:
     """Return the value if it is finite and above 0."""
-    if not (math.isfinite(value) and value > 0.0):
-        raise ValueError(f"{name} must be a finite number above 0, got {value}")
+    if not holds(lambda: math.isfinite(value) and value > 0.0):
+        raise ValueError(f"{name} must be a finite number above 0, got {value!r}")
     return float(value)
+
+
+def share(value: float, name: str) -> None:
+    """Refuse the value unless it is at least 0 and below 1."""
+    if not holds(lambda: 0.0 <= value < 1.0):
+        raise ValueError(f"{name} must be at least 0 and below 1, got {value!r}")
 
 
 def whole(value: int, name: str, *, minimum: int) -> int:

@@ -45,18 +45,20 @@ def bootstrap_interval(
     size = len(columns[0])
     if any(len(column) != size for column in columns):
         raise ValueError("all series must have the same length")
-    if not 1.0 <= block_length <= size:
+    if not _checks.holds(lambda: 1.0 <= block_length <= size):
         raise ValueError(
-            f"block_length must be from 1 to the length of the series ({size}), got {block_length}"
+            f"block_length must be from 1 to the length of the series ({size}), "
+            f"got {block_length!r}"
         )
     resamples = _checks.whole(resamples, "resamples", minimum=2)
-    if not 0.0 < level < 1.0:
-        raise ValueError(f"level must be between 0 and 1, got {level}")
+    if not _checks.holds(lambda: 0.0 < level < 1.0):
+        raise ValueError(f"level must be between 0 and 1, got {level!r}")
 
     def measure(sample: Iterable[list[float]]) -> float:
-        value = float(statistic(*sample))
+        result = statistic(*sample)
+        value = _checks.as_float(result)
         if not math.isfinite(value):
-            raise ValueError(f"the statistic returned {value}, so it has no interval")
+            raise ValueError(f"the statistic returned {result!r}, so it has no interval")
         return value
 
     estimate = measure(columns)

@@ -24,9 +24,8 @@ class Costs:
     """Distance from the middle price to the price you actually get."""
 
     def __post_init__(self) -> None:
-        for name, value in (("fee", self.fee), ("half_spread", self.half_spread)):
-            if not 0.0 <= value < 1.0:
-                raise ValueError(f"{name} must be at least 0 and below 1, got {value}")
+        _checks.share(self.fee, "fee")
+        _checks.share(self.half_spread, "half_spread")
 
 
 @dataclass(frozen=True, slots=True)
